@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -12,6 +13,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private Wolf _wolf;
     private Texture2D _pixel;
     private KeyboardState _prevKeyboardState;
+    private HealthBarSmoother _healthBarSmoother;
 
     // Health bar layout, all sizes in pixels inside the 1080 x 1920 base resolution.
     private const int HealthBarMargin = 40;
@@ -45,6 +47,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _pixel.SetData(new[] { Color.White });
 
         _player = new Player();
+
+        _healthBarSmoother = new HealthBarSmoother();
+        _healthBarSmoother.Snap(Tuning.MaxHealth);
 
         // One wolf patrolling the ground from platform 1 to platform 3.
         float walkLeft = Platform.All[0].Left;
@@ -110,7 +115,12 @@ public class Game1 : Microsoft.Xna.Framework.Game
         {
             _player.JustRespawned = false;
             _wolf.Reset();
+            // Snap the bar so it refills instantly rather than slowly animating up.
+            _healthBarSmoother.Snap(_player.Health);
         }
+
+        // Smooth the displayed health toward the actual health, frame-rate independently.
+        _healthBarSmoother.Update(_player.Health, dt);
 
         base.Update(gameTime);
     }
@@ -141,10 +151,11 @@ public class Game1 : Microsoft.Xna.Framework.Game
             HealthBarHeight);
         _spriteBatch.Draw(_pixel, healthBarBackground, HealthBarBackgroundColor);
 
+        var displayedHealth = Math.Clamp(_healthBarSmoother.Displayed / Tuning.MaxHealth, 0f, 1f);
         var healthBarFill = new Rectangle(
             HealthBarMargin,
             HealthBarMargin,
-            (int)(HealthBarWidth * _player.Health / Tuning.MaxHealth),
+            (int)(HealthBarWidth * displayedHealth),
             HealthBarHeight);
         _spriteBatch.Draw(_pixel, healthBarFill, HealthBarFillColor);
 
