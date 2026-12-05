@@ -8,4 +8,7 @@ public static class Tuning
     public const float Gravity = 1800f;    // pixels per second, per second
     public const float JumpSpeed = 588f;   // pixels per second, upwards
     public const float FloorY = 440f;      // pixels from the top of the screen
+    public const float PatrolSpeed = 60f;  // pixels per second
+    public const int WolfWidth = 48;       // pixels
+    public const int WolfHeight = 48;      // pixels
 }

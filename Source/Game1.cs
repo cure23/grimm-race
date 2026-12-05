@@ -9,6 +9,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
     private Player _player;
+    private Wolf _wolf;
     private Texture2D _pixel;
     private KeyboardState _prevKeyboardState;
 
@@ -35,6 +36,12 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _pixel.SetData(new[] { Color.White });
 
         _player = new Player();
+
+        // One wolf patrolling the ground from platform 1 to platform 3.
+        float walkLeft = Platform.All[0].Left;
+        float walkRight = Platform.All[2].Right;
+        var walkArea = new Rectangle((int)walkLeft, (int)Tuning.FloorY, (int)(walkRight - walkLeft), Platform.Height);
+        _wolf = new Wolf(walkArea);
 
         // TODO: use this.Content to load your game content here
     }
@@ -71,6 +78,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _prevKeyboardState = keyboard;
 
         _player.Update(dt);
+        _wolf.Update(dt);
 
         base.Update(gameTime);
     }
@@ -89,6 +97,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 new Rectangle((int)platform.X, (int)platform.Y, Platform.Width, Platform.Height),
                 Color.Green);
         }
+
+        // Draw the wolf's patrol bounds as a teal rectangle.
+        _spriteBatch.Draw(_pixel, _wolf.Bounds, Color.Teal);
 
         _spriteBatch.End();
 
