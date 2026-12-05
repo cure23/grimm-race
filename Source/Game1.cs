@@ -8,6 +8,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
 {
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
+    private Player _player;
+    private Texture2D _pixel;
+    private KeyboardState _prevKeyboardState;
 
     public Game1()
     {
@@ -27,6 +30,12 @@ public class Game1 : Microsoft.Xna.Framework.Game
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
 
+        // 1x1 white texture used to draw Little Red as a colored rectangle.
+        _pixel = new Texture2D(GraphicsDevice, 1, 1);
+        _pixel.SetData(new[] { Color.White });
+
+        _player = new Player();
+
         // TODO: use this.Content to load your game content here
     }
 
@@ -41,12 +50,38 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
         // TODO: Add your update logic here
 
+        var dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+        var keyboard = Keyboard.GetState();
+        if (keyboard.IsKeyDown(Keys.Left))
+        {
+            _player.Move(-1f, dt);
+        }
+
+        if (keyboard.IsKeyDown(Keys.Right))
+        {
+            _player.Move(1f, dt);
+        }
+
+        if (keyboard.IsKeyDown(Keys.Space) && !_prevKeyboardState.IsKeyDown(Keys.Space))
+        {
+            _player.Jump();
+        }
+
+        _prevKeyboardState = keyboard;
+
+        _player.Update(dt);
+
         base.Update(gameTime);
     }
 
     protected override void Draw(GameTime gameTime)
     {
         GraphicsDevice.Clear(Color.CornflowerBlue);
+
+        _spriteBatch.Begin();
+        _player.Draw(_spriteBatch, _pixel);
+        _spriteBatch.End();
 
         // TODO: Add your drawing code here
 
