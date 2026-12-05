@@ -81,6 +81,15 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
         _spriteBatch.Begin();
         _player.Draw(_spriteBatch, _pixel);
+
+        foreach (var platform in Platform.All)
+        {
+            _spriteBatch.Draw(
+                _pixel,
+                new Rectangle((int)platform.X, (int)platform.Y, Platform.Width, Platform.Height),
+                Color.Green);
+        }
+
         _spriteBatch.End();
 
         // TODO: Add your drawing code here

@@ -28,17 +28,48 @@ public class Player
     public void Update(float elapsedSeconds)
     {
         _velocity.Y += Tuning.Gravity * elapsedSeconds;
-        _position += _velocity * elapsedSeconds;
+
+        var previousPosition = _position;
+
+        // Move X and Y separately so landings and head bumps can be resolved cleanly.
+        _position.X += _velocity.X * elapsedSeconds;
+        _position.Y += _velocity.Y * elapsedSeconds;
 
         if (_position.Y + Height > Tuning.FloorY)
         {
             _position.Y = Tuning.FloorY - Height;
             _velocity.Y = 0f;
             IsOnGround = true;
+            return;
         }
-        else
+
+        IsOnGround = false;
+
+        foreach (var platform in Platform.All)
         {
-            IsOnGround = false;
+            if (!platform.Overlaps(_position.X, _position.Y, Width, Height))
+            {
+                continue;
+            }
+
+            // Land on top when falling onto it and the player was above the platform
+            // last frame. Because X and Y move separately, the feet may have already
+            // crossed the top before the player is horizontally over the platform.
+            if (_velocity.Y > 0f && previousPosition.Y <= platform.Top)
+            {
+                _position.Y = platform.Top - Height;
+                _velocity.Y = 0f;
+                IsOnGround = true;
+                return;
+            }
+
+            // Stop at the underside when jumping up into it: never pass through.
+            if (_velocity.Y < 0f && previousPosition.Y + Height >= platform.Bottom)
+            {
+                _position.Y = platform.Bottom;
+                _velocity.Y = 0f;
+                return;
+            }
         }
     }
 
