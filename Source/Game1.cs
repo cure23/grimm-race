@@ -78,7 +78,12 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _prevKeyboardState = keyboard;
 
         _player.Update(dt);
-        _wolf.Update(dt);
+
+        // The wolf chases Little Red when she is close, otherwise patrols.
+        var playerFeet = new Vector2(
+            _player.Position.X + Player.Width / 2f,
+            _player.Position.Y + Player.Height);
+        _wolf.Update(dt, playerFeet);
 
         base.Update(gameTime);
     }
