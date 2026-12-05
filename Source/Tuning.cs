@@ -19,5 +19,7 @@ public static class Tuning
     public const float HitDamage = 10f;    // health points lost when the wolf catches her
     public const float InvulnerableTime = 1f; // seconds she is invulnerable after a hit
     public const float DrainPerSecond = 0.5f; // health points lost per second
+
     public const float BarSmoothing = 8f;     // health bar ease rate, per second
+
 }
