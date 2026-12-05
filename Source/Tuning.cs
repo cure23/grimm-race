@@ -1,4 +1,4 @@
-namespace LanternHollow;
+namespace GrimmRace;
 
 // All game numbers live here. Units: pixels and seconds. Y points down.
 // With these values the jump peak is JumpSpeed^2 / (2 * Gravity) = 96 px.

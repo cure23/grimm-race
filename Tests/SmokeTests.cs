@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace LanternHollow.Tests;
+namespace GrimmRace.Tests;
 
 // The smoke test only proves that the test project builds and runs,
 // and that it can see the game's numbers.

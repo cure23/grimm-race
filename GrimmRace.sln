@@ -4,11 +4,11 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Platforms", "Platforms", "{7A631850-E296-4ED5-9449-A8BE98E8E8DC}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LanternHollow.DesktopVK", "Platforms\DesktopVK\LanternHollow.DesktopVK.csproj", "{87B031AE-5EF8-494B-8110-B78E7BF9845E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GrimmRace.DesktopVK", "Platforms\DesktopVK\GrimmRace.DesktopVK.csproj", "{87B031AE-5EF8-494B-8110-B78E7BF9845E}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Content", "Content\Content.csproj", "{EB421ACF-391D-48F7-94E6-BA8512D08511}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LanternHollow.Tests", "Tests\LanternHollow.Tests.csproj", "{A283D760-0C2A-4853-812C-0D86685227A0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GrimmRace.Tests", "Tests\GrimmRace.Tests.csproj", "{A283D760-0C2A-4853-812C-0D86685227A0}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
