@@ -13,6 +13,15 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private Texture2D _pixel;
     private KeyboardState _prevKeyboardState;
 
+    // Health bar layout, all sizes in pixels inside the 1080 x 1920 base resolution.
+    private const int HealthBarMargin = 40;
+    private const int HealthBarWidth = 340;
+    private const int HealthBarHeight = 28;
+
+    // Muted palette.
+    private static readonly Color HealthBarBackgroundColor = new Color(64, 64, 64); // dark grey
+    private static readonly Color HealthBarFillColor = new Color(238, 238, 238);   // off-white
+
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
@@ -85,6 +94,24 @@ public class Game1 : Microsoft.Xna.Framework.Game
             _player.Position.Y + Player.Height);
         _wolf.Update(dt, playerFeet);
 
+        // The wolf catching Little Red deals damage (invulnerability prevents repeat hits).
+        var playerBounds = new Rectangle(
+            (int)_player.Position.X,
+            (int)_player.Position.Y,
+            Player.Width,
+            Player.Height);
+        if (playerBounds.Intersects(_wolf.Bounds))
+        {
+            _player.TakeHit();
+        }
+
+        // When Little Red respawns, reset the wolf so it does not catch her again at once.
+        if (_player.JustRespawned)
+        {
+            _player.JustRespawned = false;
+            _wolf.Reset();
+        }
+
         base.Update(gameTime);
     }
 
@@ -105,6 +132,21 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
         // Draw the wolf's patrol bounds as a teal rectangle.
         _spriteBatch.Draw(_pixel, _wolf.Bounds, Color.Teal);
+
+        // Health bar: background rectangle with a fill rectangle on top.
+        var healthBarBackground = new Rectangle(
+            HealthBarMargin,
+            HealthBarMargin,
+            HealthBarWidth,
+            HealthBarHeight);
+        _spriteBatch.Draw(_pixel, healthBarBackground, HealthBarBackgroundColor);
+
+        var healthBarFill = new Rectangle(
+            HealthBarMargin,
+            HealthBarMargin,
+            (int)(HealthBarWidth * _player.Health / Tuning.MaxHealth),
+            HealthBarHeight);
+        _spriteBatch.Draw(_pixel, healthBarFill, HealthBarFillColor);
 
         _spriteBatch.End();
 

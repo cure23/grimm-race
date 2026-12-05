@@ -15,9 +15,20 @@ public class Player
     public Vector2 Velocity => _velocity;
     public bool IsOnGround { get; private set; }
 
+    // Health
+    private readonly Vector2 _startPosition;
+    private float _invulnerableTimer;
+
+    public float Health { get; private set; } = Tuning.MaxHealth;
+    public bool IsInvulnerable => _invulnerableTimer > 0f;
+
+    // Set to true by Respawn(); Game1 reads and clears it.
+    public bool JustRespawned { get; set; }
+
     public Player(float startX = 100f)
     {
-        _position = new Vector2(startX, Tuning.FloorY - Height);
+        _startPosition = new Vector2(startX, Tuning.FloorY - Height);
+        _position = _startPosition;
         _velocity = Vector2.Zero;
         IsOnGround = true;
     }
@@ -27,6 +38,23 @@ public class Player
 
     public void Update(float elapsedSeconds)
     {
+        // Count the invulnerable timer down (never below 0).
+        if (_invulnerableTimer > 0f)
+        {
+            _invulnerableTimer -= elapsedSeconds;
+            if (_invulnerableTimer < 0f)
+            {
+                _invulnerableTimer = 0f;
+            }
+        }
+
+        // Health drains slowly all the time, including while invulnerable.
+        Health -= Tuning.DrainPerSecond * elapsedSeconds;
+        if (Health <= 0f)
+        {
+            Respawn();
+        }
+
         _velocity.Y += Tuning.Gravity * elapsedSeconds;
 
         var previousPosition = _position;
@@ -89,11 +117,40 @@ public class Player
         IsOnGround = false;
     }
 
+    // Called when the wolf catches Little Red. Does nothing while invulnerable.
+    public void TakeHit()
+    {
+        if (IsInvulnerable)
+        {
+            return;
+        }
+
+        if (Health - Tuning.HitDamage <= 0f)
+        {
+            Respawn();
+            return;
+        }
+
+        Health -= Tuning.HitDamage;
+        _invulnerableTimer = Tuning.InvulnerableTime;
+    }
+
+    public void Respawn()
+    {
+        _position = _startPosition;
+        _velocity = Vector2.Zero;
+        Health = Tuning.MaxHealth;
+        _invulnerableTimer = 0f;
+        JustRespawned = true;
+    }
+
     public void Draw(SpriteBatch spriteBatch, Texture2D pixel)
     {
+        var color = IsInvulnerable ? Color.White * 0.5f : Color.Red;
+
         spriteBatch.Draw(
             pixel,
             new Rectangle((int)Position.X, (int)Position.Y, Width, Height),
-            Color.Red);
+            color);
     }
 }

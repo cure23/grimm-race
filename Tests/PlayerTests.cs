@@ -100,4 +100,99 @@ public class PlayerTests
         // The player may touch the platform's underside but never rise above it.
         Assert.True(lowestY >= platform.Bottom);
     }
+
+    [Fact]
+    public void New_Player_Has_Max_Health()
+    {
+        var player = new Player();
+
+        Assert.Equal(Tuning.MaxHealth, player.Health);
+    }
+
+    [Fact]
+    public void First_TakeHit_Lowers_Health_And_Sets_Invulnerable()
+    {
+        var player = new Player();
+
+        player.TakeHit();
+
+        Assert.Equal(90f, player.Health, 0.01);
+        Assert.True(player.IsInvulnerable);
+    }
+
+    [Fact]
+    public void Second_TakeHit_Straight_Away_Does_Nothing()
+    {
+        var player = new Player();
+
+        player.TakeHit();
+        player.TakeHit();
+
+        Assert.Equal(90f, player.Health, 0.01);
+        Assert.True(player.IsInvulnerable);
+    }
+
+    [Fact]
+    public void TakeHit_Works_Again_After_Invulnerable_Expires()
+    {
+        var player = new Player();
+
+        player.TakeHit(); // 100 -> 90
+
+        // Wait past the invulnerability window. Drain also runs during this time.
+        player.Update(Tuning.InvulnerableTime + 0.1f);
+
+        player.TakeHit();
+
+        // 100 - 10 - 0.55 - 10 = 79.45
+        Assert.Equal(79.45f, player.Health, 0.01);
+        Assert.True(player.IsInvulnerable);
+    }
+
+    [Fact]
+    public void Update_Lowers_Health_By_Drain_Per_Second()
+    {
+        var player = new Player();
+
+        player.Update(1f);
+
+        Assert.Equal(Tuning.MaxHealth - Tuning.DrainPerSecond, player.Health, 0.01);
+    }
+
+    [Fact]
+    public void Repeated_TakeHit_With_Invulnerability_Ends_At_Respawn()
+    {
+        var player = new Player();
+        var start = player.Position;
+
+        int iterations = 0;
+        while (iterations++ < 20)
+        {
+            player.TakeHit();
+            if (player.JustRespawned)
+            {
+                break;
+            }
+
+            player.Update(Tuning.InvulnerableTime + 0.1f);
+        }
+
+        Assert.True(player.JustRespawned);
+        Assert.Equal(start, player.Position);
+        Assert.Equal(Tuning.MaxHealth, player.Health, 0.01);
+        Assert.False(player.IsInvulnerable);
+    }
+
+    [Fact]
+    public void Update_Past_Empty_Health_Ends_At_Respawn()
+    {
+        var player = new Player();
+        var start = player.Position;
+
+        player.Update(Tuning.MaxHealth / Tuning.DrainPerSecond + 1f);
+
+        Assert.Equal(start, player.Position);
+        Assert.Equal(Tuning.MaxHealth, player.Health, 0.01);
+        Assert.False(player.IsInvulnerable);
+    }
 }

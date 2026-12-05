@@ -28,6 +28,14 @@ public class Wolf
         Tuning.WolfWidth,
         Tuning.WolfHeight);
 
+    // Return the wolf to its start position so it cannot catch Little Red
+    // again the moment she respawns.
+    public void Reset()
+    {
+        _x = _walkArea.Left + Tuning.WolfWidth / 2f;
+        _facing = 1;
+    }
+
     public void Update(float dt, Vector2 playerFeet)
     {
         float dx = playerFeet.X - _x;
