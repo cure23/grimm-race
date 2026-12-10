@@ -18,6 +18,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private Texture2D _wolfTexture;
     private Texture2D _platformTexture;
     private Texture2D _coinTexture;
+    private Texture2D _backgroundTexture;
     private KeyboardState _prevKeyboardState;
     private bool _playerFacingLeft;
     private HealthBarSmoother _healthBarSmoother;
@@ -64,6 +65,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
         // Coin sprite (Content/Assets/bread.png, registered in Content/Builder/Builder.cs).
         _coinTexture = Content.Load<Texture2D>("bread");
+
+        // Background picture (Content/Assets/background.jpg, registered in Content/Builder/Builder.cs).
+        _backgroundTexture = Content.Load<Texture2D>("background");
 
         _player = new Player();
 
@@ -161,9 +165,18 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
     protected override void Draw(GameTime gameTime)
     {
-        GraphicsDevice.Clear(Color.CornflowerBlue);
-
         _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+
+        // Background picture scaled to fill the game window.
+        _spriteBatch.Draw(
+            _backgroundTexture,
+            GraphicsDevice.Viewport.Bounds,
+            null,
+            Color.White,
+            0f,
+            Vector2.Zero,
+            SpriteEffects.None,
+            0f);
 
         // Little Red: her own picture, scaled into her bounds rectangle, flipped when moving left.
         var playerBounds = new Rectangle(

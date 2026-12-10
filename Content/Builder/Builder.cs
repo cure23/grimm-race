@@ -80,6 +80,9 @@ public class Builder : ContentBuilder
         // Coin sprite: Content/Assets/bread.png builds to "bread".
         content.Include<WildcardRule>("bread.png");
 
+        // Background: Content/Assets/background.jpg builds to "background".
+        content.Include<WildcardRule>("background.jpg");
+
         return content;
     }
 }
