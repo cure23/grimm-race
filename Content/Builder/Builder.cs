@@ -68,6 +68,9 @@ public class Builder : ContentBuilder
         //    }
         // );
 
+        // Little Red player sprite: Content/Assets/player.png builds to "player".
+        content.Include<WildcardRule>("player.png");
+
         return content;
     }
 }

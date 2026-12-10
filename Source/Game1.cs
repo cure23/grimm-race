@@ -14,7 +14,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private Coin _coin;
     private int _coinsCollected;
     private Texture2D _pixel;
+    private Texture2D _playerTexture;
     private KeyboardState _prevKeyboardState;
+    private bool _playerFacingLeft;
     private HealthBarSmoother _healthBarSmoother;
 
     // Health bar layout, all sizes in pixels inside the 1080 x 1920 base resolution.
@@ -46,9 +48,12 @@ public class Game1 : Microsoft.Xna.Framework.Game
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
 
-        // 1x1 white texture used to draw Little Red as a colored rectangle.
+        // 1x1 white texture used to draw platforms, the wolf, the coin and health bars.
         _pixel = new Texture2D(GraphicsDevice, 1, 1);
         _pixel.SetData(new[] { Color.White });
+
+        // Little Red player sprite (Content/Assets/player.png, registered in Content/Builder/Builder.cs).
+        _playerTexture = Content.Load<Texture2D>("player");
 
         _player = new Player();
 
@@ -87,11 +92,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
         if (keyboard.IsKeyDown(Keys.Left))
         {
             _player.Move(-1f, dt);
+            _playerFacingLeft = true;
         }
 
         if (keyboard.IsKeyDown(Keys.Right))
         {
             _player.Move(1f, dt);
+            _playerFacingLeft = false;
         }
 
         if (keyboard.IsKeyDown(Keys.Space) && !_prevKeyboardState.IsKeyDown(Keys.Space))
@@ -146,8 +153,24 @@ public class Game1 : Microsoft.Xna.Framework.Game
     {
         GraphicsDevice.Clear(Color.CornflowerBlue);
 
-        _spriteBatch.Begin();
-        _player.Draw(_spriteBatch, _pixel);
+        _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+
+        // Little Red: her own picture, scaled into her bounds rectangle, flipped when moving left.
+        var playerBounds = new Rectangle(
+            (int)_player.Position.X,
+            (int)_player.Position.Y,
+            Player.Width,
+            Player.Height);
+        var spriteEffect = _playerFacingLeft ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+        _spriteBatch.Draw(
+            _playerTexture,
+            playerBounds,
+            null,
+            Color.White,
+            0f,
+            Vector2.Zero,
+            spriteEffect,
+            0f);
 
         foreach (var platform in Platform.All)
         {
