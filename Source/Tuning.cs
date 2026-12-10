@@ -12,11 +12,19 @@ public static class Tuning
     public const float SightRange = 220f;  // pixels
     public const float ChaseSpeed = 110f;  // pixels per second
     public const float ArriveDistance = 12f;// pixels
-    public const int WolfWidth = 48;       // pixels
-    public const int WolfHeight = 48;      // pixels
+    public const int PlayerWidth = 32;      // pixels
+    public const int PlayerHeight = 68;     // pixels
 
-    public const int CoinWidth = 300;       // pixels
-    public const int CoinHeight = 16;      // pixels
+    public const int WolfWidth = 62;        // pixels
+    public const int WolfHeight = 48;       // pixels
+
+    public const int CoinWidth = 16;        // pixels
+    public const int CoinHeight = 12;       // pixels
+
+    public const int PlatformWidth = 128;   // pixels
+    public const int PlatformHeight = 41;   // pixels
+    public const int PlatformHitboxTopOffset = 10; // pixels from top of draw rect
+    public const int PlatformHitboxHeight = 13;    // pixels
 
     public const float MaxHealth = 100f;   // health points
     public const float HitDamage = 10f;    // health points lost when the wolf catches her

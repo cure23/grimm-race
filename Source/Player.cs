@@ -5,8 +5,8 @@ namespace GrimmRace;
 
 public class Player
 {
-    public const int Width = 32;
-    public const int Height = 48;
+    public const int Width = Tuning.PlayerWidth;
+    public const int Height = Tuning.PlayerHeight;
 
     private Vector2 _position;
     private Vector2 _velocity;

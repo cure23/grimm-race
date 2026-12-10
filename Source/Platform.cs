@@ -2,8 +2,8 @@ namespace GrimmRace;
 
 public class Platform
 {
-    public const int Width = 128;
-    public const int Height = 16;
+    public const int Width = Tuning.PlatformWidth;
+    public const int Height = Tuning.PlatformHeight;
 
     private static readonly Platform[] _all =
     {
@@ -17,8 +17,9 @@ public class Platform
     public float X { get; }
     public float Y { get; }
 
-    public float Top => Y;
-    public float Bottom => Y + Height;
+    // Collision uses a hitbox inset from the top of the draw rectangle.
+    public float Top => Y + Tuning.PlatformHitboxTopOffset;
+    public float Bottom => Y + Tuning.PlatformHitboxTopOffset + Tuning.PlatformHitboxHeight;
     public float Left => X;
     public float Right => X + Width;
 
