@@ -11,6 +11,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private SpriteBatch _spriteBatch;
     private Player _player;
     private Wolf _wolf;
+    private Coin _coin;
+    private int _coinsCollected;
     private Texture2D _pixel;
     private KeyboardState _prevKeyboardState;
     private HealthBarSmoother _healthBarSmoother;
@@ -23,6 +25,8 @@ public class Game1 : Microsoft.Xna.Framework.Game
     // Muted palette.
     private static readonly Color HealthBarBackgroundColor = new Color(64, 64, 64); // dark grey
     private static readonly Color HealthBarFillColor = new Color(238, 238, 238);   // off-white
+
+    private static readonly Color CoinColor = new Color(255, 215, 0);   // gold
 
     public Game1()
     {
@@ -56,6 +60,12 @@ public class Game1 : Microsoft.Xna.Framework.Game
         float walkRight = Platform.All[2].Right;
         var walkArea = new Rectangle((int)walkLeft, (int)Tuning.FloorY, (int)(walkRight - walkLeft), Platform.Height);
         _wolf = new Wolf(walkArea);
+
+        // One coin sitting on platform 1, reachable by jumping.
+        _coin = new Coin(
+            new Vector2(
+                Platform.All[0].X + (Platform.Width - Tuning.CoinWidth) / 2f,
+                Platform.All[0].Y - Tuning.CoinHeight));
 
         // TODO: use this.Content to load your game content here
     }
@@ -110,6 +120,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
             _player.TakeHit();
         }
 
+        // Collecting the coin when Little Red touches it.
+        if (!_coin.IsPickedUp && playerBounds.Intersects(_coin.Bounds))
+        {
+            _coin.PickUp();
+            _coinsCollected++;
+        }
+
         // When Little Red respawns, reset the wolf so it does not catch her again at once.
         if (_player.JustRespawned)
         {
@@ -138,6 +155,15 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 _pixel,
                 new Rectangle((int)platform.X, (int)platform.Y, Platform.Width, Platform.Height),
                 Color.Green);
+        }
+
+        // Draw the coin while it is still on the ground.
+        if (!_coin.IsPickedUp)
+        {
+            _spriteBatch.Draw(
+                _pixel,
+                new Rectangle((int)_coin.Position.X, (int)_coin.Position.Y, Tuning.CoinWidth, Tuning.CoinHeight),
+                CoinColor);
         }
 
         // Draw the wolf's patrol bounds as a teal rectangle.

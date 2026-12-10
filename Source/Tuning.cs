@@ -15,6 +15,9 @@ public static class Tuning
     public const int WolfWidth = 48;       // pixels
     public const int WolfHeight = 48;      // pixels
 
+    public const int CoinWidth = 300;       // pixels
+    public const int CoinHeight = 16;      // pixels
+
     public const float MaxHealth = 100f;   // health points
     public const float HitDamage = 10f;    // health points lost when the wolf catches her
     public const float InvulnerableTime = 1f; // seconds she is invulnerable after a hit
