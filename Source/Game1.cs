@@ -15,6 +15,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private int _coinsCollected;
     private Texture2D _pixel;
     private Texture2D _playerTexture;
+    private Texture2D _wolfTexture;
+    private Texture2D _platformTexture;
+    private Texture2D _coinTexture;
     private KeyboardState _prevKeyboardState;
     private bool _playerFacingLeft;
     private HealthBarSmoother _healthBarSmoother;
@@ -27,8 +30,6 @@ public class Game1 : Microsoft.Xna.Framework.Game
     // Muted palette.
     private static readonly Color HealthBarBackgroundColor = new Color(64, 64, 64); // dark grey
     private static readonly Color HealthBarFillColor = new Color(238, 238, 238);   // off-white
-
-    private static readonly Color CoinColor = new Color(255, 215, 0);   // gold
 
     public Game1()
     {
@@ -54,6 +55,15 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
         // Little Red player sprite (Content/Assets/player.png, registered in Content/Builder/Builder.cs).
         _playerTexture = Content.Load<Texture2D>("player");
+
+        // Wolf sprite (Content/Assets/wolf.png, registered in Content/Builder/Builder.cs).
+        _wolfTexture = Content.Load<Texture2D>("wolf");
+
+        // Platform sprite (Content/Assets/platform.png, registered in Content/Builder/Builder.cs).
+        _platformTexture = Content.Load<Texture2D>("platform");
+
+        // Coin sprite (Content/Assets/bread.png, registered in Content/Builder/Builder.cs).
+        _coinTexture = Content.Load<Texture2D>("bread");
 
         _player = new Player();
 
@@ -175,22 +185,41 @@ public class Game1 : Microsoft.Xna.Framework.Game
         foreach (var platform in Platform.All)
         {
             _spriteBatch.Draw(
-                _pixel,
+                _platformTexture,
                 new Rectangle((int)platform.X, (int)platform.Y, Platform.Width, Platform.Height),
-                Color.Green);
+                null,
+                Color.White,
+                0f,
+                Vector2.Zero,
+                SpriteEffects.None,
+                0f);
         }
 
-        // Draw the coin while it is still on the ground.
+        // Draw the coin as a picture while it is still on the ground.
         if (!_coin.IsPickedUp)
         {
             _spriteBatch.Draw(
-                _pixel,
+                _coinTexture,
                 new Rectangle((int)_coin.Position.X, (int)_coin.Position.Y, Tuning.CoinWidth, Tuning.CoinHeight),
-                CoinColor);
+                null,
+                Color.White,
+                0f,
+                Vector2.Zero,
+                SpriteEffects.None,
+                0f);
         }
 
-        // Draw the wolf's patrol bounds as a teal rectangle.
-        _spriteBatch.Draw(_pixel, _wolf.Bounds, Color.Teal);
+        // Draw the wolf as a picture scaled into its bounds, flipped when moving left.
+        var wolfSpriteEffect = _wolf.Facing < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+        _spriteBatch.Draw(
+            _wolfTexture,
+            _wolf.Bounds,
+            null,
+            Color.White,
+            0f,
+            Vector2.Zero,
+            wolfSpriteEffect,
+            0f);
 
         // Health bar: background rectangle with a fill rectangle on top.
         var healthBarBackground = new Rectangle(

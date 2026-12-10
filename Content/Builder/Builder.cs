@@ -71,6 +71,15 @@ public class Builder : ContentBuilder
         // Little Red player sprite: Content/Assets/player.png builds to "player".
         content.Include<WildcardRule>("player.png");
 
+        // Wolf sprite: Content/Assets/wolf.png builds to "wolf".
+        content.Include<WildcardRule>("wolf.png");
+
+        // Platform sprite: Content/Assets/platform.png builds to "platform".
+        content.Include<WildcardRule>("platform.png");
+
+        // Coin sprite: Content/Assets/bread.png builds to "bread".
+        content.Include<WildcardRule>("bread.png");
+
         return content;
     }
 }
