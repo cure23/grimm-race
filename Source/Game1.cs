@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -11,10 +12,14 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private SpriteBatch _spriteBatch;
     private Player _player;
     private Wolf _wolf;
-    private Coin _coin;
+    private List<Coin> _coins;
     private int _coinsCollected;
     private Texture2D _pixel;
     private Texture2D _playerTexture;
+    private Random _random;
+    private SpriteFont _coinFont;
+    private float _coinCursorX;
+    private float _groundCursorX;
     private Texture2D _wolfTexture;
     private Texture2D _platformTexture;
     private Texture2D _coinTexture;
@@ -75,6 +80,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
         // Background picture (Content/Assets/background.jpg, registered in Content/Builder/Builder.cs).
         _backgroundTexture = Content.Load<Texture2D>("background");
 
+        // Font for the on-screen coin counter (Content/Assets/coins.spritefont).
+        _coinFont = Content.Load<SpriteFont>("coins");
+
         _player = new Player();
 
         _healthBarSmoother = new HealthBarSmoother();
@@ -86,11 +94,11 @@ public class Game1 : Microsoft.Xna.Framework.Game
         var walkArea = new Rectangle((int)walkLeft, (int)Tuning.FloorY, (int)(walkRight - walkLeft), Platform.Height);
         _wolf = new Wolf(walkArea);
 
-        // One coin sitting on platform 1, reachable by jumping.
-        _coin = new Coin(
-            new Vector2(
-                Platform.All[0].X + (Platform.Width - Tuning.CoinWidth) / 2f,
-                Platform.All[0].Y - Tuning.CoinHeight));
+        // Coin collection state.
+        _coins = new List<Coin>();
+        _random = new Random();
+        _coinCursorX = 0f;
+        _groundCursorX = 0f;
 
         // TODO: use this.Content to load your game content here
     }
@@ -149,6 +157,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
         // Generate platforms ahead of the player and remove ones far behind.
         Platform.UpdateGeneration(_cameraX);
 
+        // Spawn, despawn and collect coins as the camera moves.
+        UpdateCoins(_cameraX);
+
         // The wolf chases Little Red when she is close, otherwise patrols.
         var playerFeet = new Vector2(
             _player.Position.X + Player.Width / 2f,
@@ -166,11 +177,14 @@ public class Game1 : Microsoft.Xna.Framework.Game
             _player.TakeHit();
         }
 
-        // Collecting the coin when Little Red touches it.
-        if (!_coin.IsPickedUp && playerBounds.Intersects(_coin.Bounds))
+        // Collecting coins when Little Red touches them.
+        foreach (var coin in _coins)
         {
-            _coin.PickUp();
-            _coinsCollected++;
+            if (!coin.IsPickedUp && playerBounds.Intersects(coin.Bounds))
+            {
+                coin.PickUp();
+                _coinsCollected++;
+            }
         }
 
         // When Little Red respawns, reset the wolf so it does not catch her again at once.
@@ -270,18 +284,21 @@ public class Game1 : Microsoft.Xna.Framework.Game
                 0f);
         }
 
-        // Draw the coin as a picture while it is still on the ground.
-        if (!_coin.IsPickedUp)
+        // Draw each coin while it is still on the ground (scrolls with the camera).
+        foreach (var coin in _coins)
         {
-            _spriteBatch.Draw(
-                _coinTexture,
-                new Rectangle((int)_coin.Position.X, (int)_coin.Position.Y, Tuning.CoinWidth, Tuning.CoinHeight),
-                null,
-                Color.White,
-                0f,
-                Vector2.Zero,
-                SpriteEffects.None,
-                0f);
+            if (!coin.IsPickedUp)
+            {
+                _spriteBatch.Draw(
+                    _coinTexture,
+                    new Rectangle((int)coin.Position.X, (int)coin.Position.Y, Tuning.CoinWidth, Tuning.CoinHeight),
+                    null,
+                    Color.White,
+                    0f,
+                    Vector2.Zero,
+                    SpriteEffects.None,
+                    0f);
+            }
         }
 
         // Draw the wolf as a picture scaled into its bounds, flipped when moving left.
@@ -317,10 +334,104 @@ public class Game1 : Microsoft.Xna.Framework.Game
             HealthBarHeight);
         _spriteBatch.Draw(_pixel, healthBarFill, HealthBarFillColor);
 
+        // Coin counter: icon followed by the live count, fixed on screen.
+        var coinCounterText = _coinsCollected.ToString();
+        var counterX = HealthBarMargin;
+        var counterY = HealthBarMargin + HealthBarHeight + 12;
+        _spriteBatch.Draw(
+            _coinTexture,
+            new Rectangle(counterX, counterY, Tuning.CoinWidth, Tuning.CoinHeight),
+            Color.White);
+        _spriteBatch.DrawString(
+            _coinFont,
+            coinCounterText,
+            new Vector2(counterX + Tuning.CoinWidth + 8, counterY),
+            Color.White);
+
         _spriteBatch.End();
 
         // TODO: Add your drawing code here
 
         base.Draw(gameTime);
+    }
+
+    // Spawn coins on platforms and on the ground ahead of the camera, and
+    // remove coins the player has picked up or that are far behind the camera.
+    private void UpdateCoins(float cameraX)
+    {
+        // Remove picked-up coins and coins far behind the camera.
+        var despawnLimit = cameraX - Tuning.DespawnMarginX;
+        _coins.RemoveAll(c => c.IsPickedUp || c.Bounds.Right < despawnLimit);
+
+        var lookahead = cameraX + Tuning.CoinGenerationLookaheadX;
+
+        // Coins on platforms: consider each platform ahead of the placement cursor.
+        // Platform.All is sorted by X, so we can stop once we pass the lookahead.
+        foreach (var platform in Platform.All)
+        {
+            if (platform.Right <= _coinCursorX)
+            {
+                continue; // already considered this platform
+            }
+            if (platform.X >= lookahead)
+            {
+                break; // nothing left within the lookahead window
+            }
+
+            if (_random.NextSingle() < Tuning.CoinSpawnChancePerPlatform)
+            {
+                PlaceCoinOnPlatform(platform);
+            }
+            _coinCursorX = platform.Right;
+        }
+
+        // Coins on the ground: step across the lookahead window.
+        while (_groundCursorX < lookahead)
+        {
+            var x = _groundCursorX;
+            _groundCursorX += RandomRange(
+                Tuning.CoinGroundMinStepX,
+                Tuning.CoinGroundMaxStepX);
+
+            if (_random.NextSingle() >= Tuning.CoinGroundChance)
+            {
+                continue;
+            }
+            if (Coin.IsTooCloseTo(x, _coins))
+            {
+                continue;
+            }
+
+            _coins.Add(new Coin(new Vector2(x, Tuning.FloorY - Tuning.CoinHeight)));
+        }
+    }
+
+    // Try to place one coin on `platform`, one coin-height above its surface,
+    // without overlapping any already-placed coin.
+    private void PlaceCoinOnPlatform(Platform platform)
+    {
+        var left = platform.Left;
+        var right = platform.Right - Tuning.CoinWidth;
+        if (right < left)
+        {
+            return;
+        }
+
+        for (int i = 0; i < Tuning.CoinPlacementAttempts; i++)
+        {
+            var x = RandomRange(left, right);
+            if (Coin.IsTooCloseTo(x, _coins))
+            {
+                continue;
+            }
+
+            _coins.Add(new Coin(new Vector2(x, platform.Y - Tuning.CoinHeight)));
+            return;
+        }
+    }
+
+    private float RandomRange(float min, float max)
+    {
+        return min + (float)_random.NextDouble() * (max - min);
     }
 }

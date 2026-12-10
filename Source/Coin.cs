@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 
 namespace GrimmRace;
@@ -23,5 +25,19 @@ public class Coin
     public void PickUp()
     {
         IsPickedUp = true;
+    }
+
+    // True when a coin centred at `x` would sit closer than one coin width
+    // (edge gap) to any already-placed coin. Used so coins never overlap.
+    public static bool IsTooCloseTo(float x, IEnumerable<Coin> existing)
+    {
+        foreach (var other in existing)
+        {
+            if (MathF.Abs(x - other.Position.X) < Tuning.CoinMinSpacingX)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }

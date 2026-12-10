@@ -58,6 +58,18 @@ public static class Tuning
     public const int PlatformTierCount = 3;                       // max number of vertical tiers
 
     public const float GenerationLookaheadX = BaseWidth;          // spawn two screens ahead
+
+    // Randomly generated collectible coins. All sizes in pixels, Y points down.
+    // Coins sit one coin-height above the surface they are placed on.
+    public const float CoinSpawnChancePerPlatform = 0.7f;          // chance a platform gets a coin
+    public const float CoinGroundChance = 0.5f;                    // chance per ground coin attempt
+    public const float CoinGroundMinStepX = 120f;                  // min X step between ground coin attempts
+    public const float CoinGroundMaxStepX = 300f;                  // max X step between ground coin attempts
+    public const float CoinGenerationLookaheadX = BaseWidth;       // spawn one screen ahead of camera
+    public const int CoinPlacementAttempts = 10;                   // max random X tries per platform
+    public const float CoinMinSpacingX = 2f * CoinWidth;           // centre-to-centre spacing (one coin-width edge gap)
+    public const int CoinCounterFontSize = 32;                     // on-screen counter font size, pixels
+
     public const float DespawnMarginX = BaseWidth;                // remove platforms two screens behind
 
     public const float GroundRunChance = 0.1f;                    // 10% chance to skip platforms and force a ground run

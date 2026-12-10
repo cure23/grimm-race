@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Xunit;
 
@@ -53,5 +54,25 @@ public class CoinTests
             Player.Height);
 
         Assert.False(playerBounds.Intersects(coin.Bounds));
+    }
+
+    [Fact]
+    public void IsTooCloseTo_True_When_X_Overlaps_Existing_Coin()
+    {
+        var existing = new List<Coin> { new Coin(new Vector2(100f, 200f)) };
+
+        Assert.True(Coin.IsTooCloseTo(100f, existing));
+        Assert.True(Coin.IsTooCloseTo(140f, existing)); // 40 px apart, less than one coin width
+    }
+
+    [Fact]
+    public void IsTooCloseTo_False_When_Gap_Is_At_Least_One_Coin_Width()
+    {
+        var existing = new List<Coin> { new Coin(new Vector2(100f, 200f)) };
+
+        // CoinMinSpacingX = 2 * CoinWidth = 52 px centre-to-centre, leaving a
+        // one-coin-width edge gap. Exactly 52 px apart is allowed.
+        Assert.False(Coin.IsTooCloseTo(100f + Tuning.CoinMinSpacingX, existing));
+        Assert.False(Coin.IsTooCloseTo(1000f, existing));
     }
 }
