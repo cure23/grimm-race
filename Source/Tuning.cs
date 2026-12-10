@@ -39,4 +39,9 @@ public static class Tuning
 
     public const float BarSmoothing = 8f;     // health bar ease rate, per second
 
+    // Camera: once the player's screen position passes this threshold (the
+    // rightmost third of the base-resolution width), the camera starts
+    // following horizontally. Units: base-resolution pixels.
+    public const float CameraDeadzoneRight = BaseWidth * 2f / 3f;
+
 }

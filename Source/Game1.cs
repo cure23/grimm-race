@@ -22,6 +22,7 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private KeyboardState _prevKeyboardState;
     private bool _playerFacingLeft;
     private HealthBarSmoother _healthBarSmoother;
+    private float _cameraX;
 
     // Health bar layout, all sizes in pixels inside the 1280 x 720 base resolution.
     private const int HealthBarMargin = 64;
@@ -137,6 +138,14 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
         _player.Update(dt);
 
+        // Camera follows the player horizontally once past the deadzone.
+        var playerScreenX = _player.Position.X - _cameraX;
+        if (playerScreenX > Tuning.CameraDeadzoneRight)
+        {
+            _cameraX = _player.Position.X - Tuning.CameraDeadzoneRight;
+        }
+        _cameraX = Math.Max(0f, _cameraX);
+
         // The wolf chases Little Red when she is close, otherwise patrols.
         var playerFeet = new Vector2(
             _player.Position.X + Player.Width / 2f,
@@ -197,21 +206,36 @@ public class Game1 : Microsoft.Xna.Framework.Game
         GraphicsDevice.Viewport = new Viewport(offsetX, offsetY, scaledWidth, scaledHeight);
 
         // Map base-resolution coordinates into screen space.
-        var transform = Matrix.CreateScale(scale) *
+        // The world transform shifts everything left by the camera offset so
+        // gameplay objects stay in world coordinates while rendering scrolls.
+        var worldTransform = Matrix.CreateScale(scale) *
+            Matrix.CreateTranslation(offsetX - _cameraX, offsetY, 0);
+        // The UI transform keeps interface elements fixed on screen.
+        var uiTransform = Matrix.CreateScale(scale) *
             Matrix.CreateTranslation(offsetX, offsetY, 0);
 
-        _spriteBatch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: transform);
+        _spriteBatch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: worldTransform);
 
-        // Background picture scaled to fill the game area.
-        _spriteBatch.Draw(
-            _backgroundTexture,
-            new Rectangle(0, 0, Tuning.BaseWidth, Tuning.BaseHeight),
-            null,
-            Color.White,
-            0f,
-            Vector2.Zero,
-            SpriteEffects.None,
-            0f);
+        // Background: tile horizontally at original scale so it loops seamlessly
+        // as the camera moves. Each tile is drawn at the texture's native size.
+        var bgWidth = _backgroundTexture.Width;
+        var bgHeight = _backgroundTexture.Height;
+        var startX = (int)MathF.Floor(_cameraX / bgWidth) * bgWidth;
+        for (var x = startX; x < _cameraX + Tuning.BaseWidth; x += bgWidth)
+        {
+            for (var y = 0; y < Tuning.BaseHeight; y += bgHeight)
+            {
+                _spriteBatch.Draw(
+                    _backgroundTexture,
+                    new Rectangle(x, y, bgWidth, bgHeight),
+                    null,
+                    Color.White,
+                    0f,
+                    Vector2.Zero,
+                    SpriteEffects.None,
+                    0f);
+            }
+        }
 
         // Little Red: her own picture, scaled into her bounds rectangle, flipped when moving left.
         var playerBounds = new Rectangle(
@@ -268,6 +292,11 @@ public class Game1 : Microsoft.Xna.Framework.Game
             Vector2.Zero,
             wolfSpriteEffect,
             0f);
+
+        _spriteBatch.End();
+
+        // UI layer: health bar stays fixed on screen, not affected by camera.
+        _spriteBatch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: uiTransform);
 
         // Health bar: background rectangle with a fill rectangle on top.
         var healthBarBackground = new Rectangle(
