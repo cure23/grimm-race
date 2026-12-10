@@ -44,4 +44,25 @@ public static class Tuning
     // following horizontally. Units: base-resolution pixels.
     public const float CameraDeadzoneRight = BaseWidth * 2f / 3f;
 
+    // Infinite platform generation. All sizes in pixels, Y points down.
+    // Generated platforms sit on up to three vertical tiers. The player's jump
+    // peak is JumpSpeed^2 / (2 * Gravity) = 144 px (see comment at top), so any
+    // upward step below that height is reachable with a single jump.
+    public const float MinPlatformGapX = 1.5f * PlayerWidth;      // 76.5 px, at least 1.5 player widths
+    public const float MaxPlatformGapX = 3f * PlatformWidth;      // 615 px, at most 3 platform widths
+    public const float MaxPlatformStepUp = 100f;                  // max upward step, below the 144 px jump peak
+
+    public const float PlatformTopMinY = BaseHeight / 3f;        // 240 px draw-Y, no platform in top third of screen
+    public const float PlatformTopMaxY = 540f;                   // 540 px draw-Y, near floor level (matches seed platforms)
+
+    public const int PlatformTierCount = 3;                       // max number of vertical tiers
+
+    public const float GenerationLookaheadX = BaseWidth;          // spawn two screens ahead
+    public const float DespawnMarginX = BaseWidth;                // remove platforms two screens behind
+
+    public const float GroundRunChance = 0.1f;                    // 10% chance to skip platforms and force a ground run
+    public const float GroundRunMinLengthX = 800f;                // minimum length of a ground-only section
+    public const float GroundRunMaxLengthX = 1200f;               // maximum length of a ground-only section
+    public const float TierChangeChance = 0.3f;                   // chance to move up/down one tier per spawn
+
 }

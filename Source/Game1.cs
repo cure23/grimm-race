@@ -146,6 +146,9 @@ public class Game1 : Microsoft.Xna.Framework.Game
         }
         _cameraX = Math.Max(0f, _cameraX);
 
+        // Generate platforms ahead of the player and remove ones far behind.
+        Platform.UpdateGeneration(_cameraX);
+
         // The wolf chases Little Red when she is close, otherwise patrols.
         var playerFeet = new Vector2(
             _player.Position.X + Player.Width / 2f,
