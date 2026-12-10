@@ -25,7 +25,7 @@ public class Player
     // Set to true by Respawn(); Game1 reads and clears it.
     public bool JustRespawned { get; set; }
 
-    public Player(float startX = 100f)
+    public Player(float startX = 160f)
     {
         _startPosition = new Vector2(startX, Tuning.FloorY - Height);
         _position = _startPosition;

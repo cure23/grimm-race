@@ -23,10 +23,10 @@ public class Game1 : Microsoft.Xna.Framework.Game
     private bool _playerFacingLeft;
     private HealthBarSmoother _healthBarSmoother;
 
-    // Health bar layout, all sizes in pixels inside the 1080 x 1920 base resolution.
-    private const int HealthBarMargin = 40;
-    private const int HealthBarWidth = 340;
-    private const int HealthBarHeight = 28;
+    // Health bar layout, all sizes in pixels inside the 1280 x 720 base resolution.
+    private const int HealthBarMargin = 64;
+    private const int HealthBarWidth = 544;
+    private const int HealthBarHeight = 42;
 
     // Muted palette.
     private static readonly Color HealthBarBackgroundColor = new Color(64, 64, 64); // dark grey
@@ -35,8 +35,13 @@ public class Game1 : Microsoft.Xna.Framework.Game
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
+        // Render at the base resolution; the window/fullscreen size can differ.
+        _graphics.PreferredBackBufferWidth = Tuning.BaseWidth;
+        _graphics.PreferredBackBufferHeight = Tuning.BaseHeight;
+        _graphics.ApplyChanges();
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
+        Window.AllowUserResizing = true;
     }
 
     protected override void Initialize()
@@ -96,6 +101,14 @@ public class Game1 : Microsoft.Xna.Framework.Game
         // (iOS does not allow programmatically closing an app.)
         if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
             Exit();
+
+        // Toggle fullscreen with F11.
+        var currentKeyboard = Keyboard.GetState();
+        if (currentKeyboard.IsKeyDown(Keys.F11) && !_prevKeyboardState.IsKeyDown(Keys.F11))
+        {
+            _graphics.IsFullScreen = !_graphics.IsFullScreen;
+            _graphics.ApplyChanges();
+        }
 #endif
 
         // TODO: Add your update logic here
@@ -165,12 +178,34 @@ public class Game1 : Microsoft.Xna.Framework.Game
 
     protected override void Draw(GameTime gameTime)
     {
-        _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+        // Fit the base resolution inside the current window while preserving
+        // aspect ratio. The rest of the window becomes letterbox bars.
+        var windowWidth = GraphicsDevice.PresentationParameters.BackBufferWidth;
+        var windowHeight = GraphicsDevice.PresentationParameters.BackBufferHeight;
+        var scale = MathF.Min(
+            windowWidth / (float)Tuning.BaseWidth,
+            windowHeight / (float)Tuning.BaseHeight);
+        var scaledWidth = (int)(Tuning.BaseWidth * scale);
+        var scaledHeight = (int)(Tuning.BaseHeight * scale);
+        var offsetX = (windowWidth - scaledWidth) / 2;
+        var offsetY = (windowHeight - scaledHeight) / 2;
 
-        // Background picture scaled to fill the game window.
+        // Clear the whole back buffer black so letterbox bars show outside the game area.
+        GraphicsDevice.Clear(Color.Black);
+
+        // Clamp rendering to the letterboxed area so nothing draws in the bars.
+        GraphicsDevice.Viewport = new Viewport(offsetX, offsetY, scaledWidth, scaledHeight);
+
+        // Map base-resolution coordinates into screen space.
+        var transform = Matrix.CreateScale(scale) *
+            Matrix.CreateTranslation(offsetX, offsetY, 0);
+
+        _spriteBatch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: transform);
+
+        // Background picture scaled to fill the game area.
         _spriteBatch.Draw(
             _backgroundTexture,
-            GraphicsDevice.Viewport.Bounds,
+            new Rectangle(0, 0, Tuning.BaseWidth, Tuning.BaseHeight),
             null,
             Color.White,
             0f,

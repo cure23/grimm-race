@@ -28,8 +28,8 @@ public class PlayerTests
 
         float peakRise = startY - highestY;
 
-        // Analytic peak = JumpSpeed^2 / (2 * Gravity) = 588^2 / (2 * 1800) = 96 px.
-        Assert.InRange(peakRise, 88f, 104f);
+        // Analytic peak = JumpSpeed^2 / (2 * Gravity) = 882^2 / (2 * 2700) = 144 px.
+        Assert.InRange(peakRise, 128f, 148f);
     }
 
     [Fact]

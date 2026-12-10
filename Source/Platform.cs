@@ -7,9 +7,9 @@ public class Platform
 
     private static readonly Platform[] _all =
     {
-        new Platform(300f, 360f),
-        new Platform(520f, 290f),
-        new Platform(740f, 360f),
+        new Platform(480f, 540f),
+        new Platform(832f, 435f),
+        new Platform(1184f, 540f),
     };
 
     public static Platform[] All => _all;

@@ -1,30 +1,36 @@
 namespace GrimmRace;
 
 // All game numbers live here. Units: pixels and seconds. Y points down.
-// With these values the jump peak is JumpSpeed^2 / (2 * Gravity) = 96 px.
+// With these values the jump peak is JumpSpeed^2 / (2 * Gravity) = 144 px.
 public static class Tuning
 {
-    public const float MoveSpeed = 220f;   // pixels per second
-    public const float Gravity = 1800f;    // pixels per second, per second
-    public const float JumpSpeed = 588f;   // pixels per second, upwards
-    public const float FloorY = 440f;      // pixels from the top of the screen
-    public const float PatrolSpeed = 60f;  // pixels per second
-    public const float SightRange = 220f;  // pixels
-    public const float ChaseSpeed = 110f;  // pixels per second
-    public const float ArriveDistance = 12f;// pixels
-    public const int PlayerWidth = 32;      // pixels
-    public const int PlayerHeight = 68;     // pixels
+    public const float MoveSpeed = 352f;   // pixels per second
+    public const float Gravity = 2700f;    // pixels per second, per second
+    public const float JumpSpeed = 882f;   // pixels per second, upwards
+    public const float FloorY = 660f;      // pixels from the top of the screen
 
-    public const int WolfWidth = 62;        // pixels
-    public const int WolfHeight = 48;       // pixels
+    // Internal (base) resolution used for all game logic and drawing.
+    // The window/fullscreen size can differ; the game is letterboxed to keep
+    // this aspect ratio and avoid stretching assets.
+    public const int BaseWidth = 1280;     // pixels
+    public const int BaseHeight = 720;     // pixels
+    public const float PatrolSpeed = 96f;  // pixels per second
+    public const float SightRange = 352f;  // pixels
+    public const float ChaseSpeed = 176f;  // pixels per second
+    public const float ArriveDistance = 19f;// pixels
+    public const int PlayerWidth = 51;      // pixels
+    public const int PlayerHeight = 102;    // pixels
 
-    public const int CoinWidth = 16;        // pixels
-    public const int CoinHeight = 12;       // pixels
+    public const int WolfWidth = 99;        // pixels
+    public const int WolfHeight = 72;       // pixels
 
-    public const int PlatformWidth = 128;   // pixels
-    public const int PlatformHeight = 41;   // pixels
-    public const int PlatformHitboxTopOffset = 10; // pixels from top of draw rect
-    public const int PlatformHitboxHeight = 13;    // pixels
+    public const int CoinWidth = 26;        // pixels
+    public const int CoinHeight = 18;       // pixels
+
+    public const int PlatformWidth = 205;   // pixels
+    public const int PlatformHeight = 62;   // pixels
+    public const int PlatformHitboxTopOffset = 15; // pixels from top of draw rect
+    public const int PlatformHitboxHeight = 20;    // pixels
 
     public const float MaxHealth = 100f;   // health points
     public const float HitDamage = 10f;    // health points lost when the wolf catches her
