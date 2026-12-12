@@ -4,7 +4,7 @@ A 2D platformer built with MonoGame and a coding agent. You play Little Red, run
 
 ## How to play
 
-**Goal:** collect **30 bread rolls** to win.
+**Goal:** collect **50 bread rolls** to win.
 
 **You lose** if your health reaches 0:
 
@@ -16,9 +16,9 @@ A 2D platformer built with MonoGame and a coding agent. You play Little Red, run
 | Left / Right arrows | Move |
 | Space | Jump |
 | R | Restart (on the Game Over or Victory screen) |
-| F11 | Toggle fullscreen |
 | Esc | Quit |
 
+You can toggle fullscreen
 **Tip:** the wolf stays on the ground, so the branches are safe places.
 
 ## How to run (Mac)
