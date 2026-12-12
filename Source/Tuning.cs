@@ -79,4 +79,9 @@ public static class Tuning
     public const float GroundRunMaxLengthX = 1200f;               // maximum length of a ground-only section
     public const float TierChangeChance = 0.3f;                   // chance to move up/down one tier per spawn
 
+    // Draw-Y of the first platform after a ground-only section. With the
+    // 15 px hitbox offset the solid top is 555, i.e. FloorY - Top = 105 px,
+    // which is below the 144 px jump peak, so it is reachable with one jump.
+    public const float PostGroundRunTop = 540f;
+
 }

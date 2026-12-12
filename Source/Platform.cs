@@ -160,9 +160,10 @@ public class Platform
 
     private static float ChoosePostGroundRunTop()
     {
-        // The first platform after a ground-only section is placed at Y=440,
-        // reachable with one jump from the floor.
-        return 440f;
+        // The first platform after a ground-only section: place it within a
+        // single standing jump from the floor (FloorY - Top must be below the
+        // JumpSpeed^2 / (2 * Gravity) jump peak).
+        return Tuning.PostGroundRunTop;
     }
 
     // Chooses a horizontal gap and platform top reachable from the previous
