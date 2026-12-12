@@ -25,6 +25,9 @@ public class Player
     // Set to true by Respawn(); Game1 reads and clears it.
     public bool JustRespawned { get; set; }
 
+    // Set to true by Respawn() whenever HP reaches 0; Game1 reads and clears it.
+    public bool JustDied { get; set; }
+
     public Player(float startX = 160f)
     {
         _startPosition = new Vector2(startX, Tuning.FloorY - Height);
@@ -142,6 +145,7 @@ public class Player
         Health = Tuning.MaxHealth;
         _invulnerableTimer = 0f;
         JustRespawned = true;
+        JustDied = true;
     }
 
     public void Draw(SpriteBatch spriteBatch, Texture2D pixel)

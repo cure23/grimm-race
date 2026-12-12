@@ -17,6 +17,22 @@ public class Platform
 
     public static IReadOnlyList<Platform> All => _all;
 
+    // Reset the generated level to its initial state so a fresh game has no
+    // leftover platforms, cursors or generator state.
+    public static void Reset()
+    {
+        _all.Clear();
+        _all.Add(new Platform(480f, 540f));
+        _all.Add(new Platform(832f, 435f));
+        _all.Add(new Platform(1184f, 540f));
+        _isInitialized = false;
+        _tierIndex = 0;
+        _previousTop = 0f;
+        _spawnX = 0f;
+        _groundRunEndX = -1f;
+        _postGroundRun = false;
+    }
+
     public float X { get; }
     public float Y { get; }
 

@@ -8,6 +8,11 @@ namespace GrimmRace;
 
 public class Game1 : Microsoft.Xna.Framework.Game
 {
+    // Game state: gameplay runs only while Playing; GameOver/Victory show an
+    // end screen until the player presses R to restart.
+    private enum GameState { Playing, GameOver, Victory }
+
+    private GameState _gameState = GameState.Playing;
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
     private Player _player;
@@ -83,8 +88,23 @@ public class Game1 : Microsoft.Xna.Framework.Game
         // Font for the on-screen coin counter (Content/Assets/coins.spritefont).
         _coinFont = Content.Load<SpriteFont>("coins");
 
-        _player = new Player();
+        StartNewGame();
 
+        // TODO: use this.Content to load your game content here
+    }
+
+    // Start a completely fresh game: reset Little Red, the wolf, the camera,
+    // the coins, the generated platforms and the game state.
+    private void StartNewGame()
+    {
+        _gameState = GameState.Playing;
+        _coinsCollected = 0;
+        _cameraX = 0f;
+        _playerFacingLeft = false;
+
+        Platform.Reset();
+
+        _player = new Player();
         _healthBarSmoother = new HealthBarSmoother();
         _healthBarSmoother.Snap(Tuning.MaxHealth);
 
@@ -99,8 +119,6 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _random = new Random();
         _coinCursorX = 0f;
         _groundCursorX = 0f;
-
-        // TODO: use this.Content to load your game content here
     }
 
     protected override void Update(GameTime gameTime)
@@ -125,79 +143,96 @@ public class Game1 : Microsoft.Xna.Framework.Game
         var dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
         var keyboard = Keyboard.GetState();
-        if (keyboard.IsKeyDown(Keys.Left))
+
+        if (_gameState == GameState.Playing)
         {
-            _player.Move(-1f, dt);
-            _playerFacingLeft = true;
-        }
-
-        if (keyboard.IsKeyDown(Keys.Right))
-        {
-            _player.Move(1f, dt);
-            _playerFacingLeft = false;
-        }
-
-        if (keyboard.IsKeyDown(Keys.Space) && !_prevKeyboardState.IsKeyDown(Keys.Space))
-        {
-            _player.Jump();
-        }
-
-        _prevKeyboardState = keyboard;
-
-        _player.Update(dt);
-
-        // Camera follows the player horizontally once past the deadzone.
-        var playerScreenX = _player.Position.X - _cameraX;
-        if (playerScreenX > Tuning.CameraDeadzoneRight)
-        {
-            _cameraX = _player.Position.X - Tuning.CameraDeadzoneRight;
-        }
-        _cameraX = Math.Max(0f, _cameraX);
-
-        // Generate platforms ahead of the player and remove ones far behind.
-        Platform.UpdateGeneration(_cameraX);
-
-        // Spawn, despawn and collect coins as the camera moves.
-        UpdateCoins(_cameraX);
-
-        // The wolf chases Little Red when she is close, otherwise patrols.
-        var playerFeet = new Vector2(
-            _player.Position.X + Player.Width / 2f,
-            _player.Position.Y + Player.Height);
-        _wolf.Update(dt, playerFeet);
-
-        // The wolf catching Little Red deals damage (invulnerability prevents repeat hits).
-        var playerBounds = new Rectangle(
-            (int)_player.Position.X,
-            (int)_player.Position.Y,
-            Player.Width,
-            Player.Height);
-        if (playerBounds.Intersects(_wolf.Bounds))
-        {
-            _player.TakeHit();
-        }
-
-        // Collecting coins when Little Red touches them.
-        foreach (var coin in _coins)
-        {
-            if (!coin.IsPickedUp && playerBounds.Intersects(coin.Bounds))
+            if (keyboard.IsKeyDown(Keys.Left))
             {
-                coin.PickUp();
-                _coinsCollected++;
+                _player.Move(-1f, dt);
+                _playerFacingLeft = true;
             }
-        }
 
-        // When Little Red respawns, reset the wolf so it does not catch her again at once.
-        if (_player.JustRespawned)
+            if (keyboard.IsKeyDown(Keys.Right))
+            {
+                _player.Move(1f, dt);
+                _playerFacingLeft = false;
+            }
+
+            if (keyboard.IsKeyDown(Keys.Space) && !_prevKeyboardState.IsKeyDown(Keys.Space))
+            {
+                _player.Jump();
+            }
+
+            _prevKeyboardState = keyboard;
+
+            _player.Update(dt);
+
+            // Camera follows the player horizontally once past the deadzone.
+            var playerScreenX = _player.Position.X - _cameraX;
+            if (playerScreenX > Tuning.CameraDeadzoneRight)
+            {
+                _cameraX = _player.Position.X - Tuning.CameraDeadzoneRight;
+            }
+            _cameraX = Math.Max(0f, _cameraX);
+
+            // Generate platforms ahead of the player and remove ones far behind.
+            Platform.UpdateGeneration(_cameraX);
+
+            // Spawn, despawn and collect coins as the camera moves.
+            UpdateCoins(_cameraX);
+
+            // The wolf chases Little Red when she is close, otherwise patrols.
+            var playerFeet = new Vector2(
+                _player.Position.X + Player.Width / 2f,
+                _player.Position.Y + Player.Height);
+            _wolf.Update(dt, playerFeet);
+
+            // The wolf catching Little Red deals damage (invulnerability prevents repeat hits).
+            var playerBounds = new Rectangle(
+                (int)_player.Position.X,
+                (int)_player.Position.Y,
+                Player.Width,
+                Player.Height);
+            if (playerBounds.Intersects(_wolf.Bounds))
+            {
+                _player.TakeHit();
+            }
+
+            // Collecting coins when Little Red touches them.
+            foreach (var coin in _coins)
+            {
+                if (!coin.IsPickedUp && playerBounds.Intersects(coin.Bounds))
+                {
+                    coin.PickUp();
+                    _coinsCollected++;
+                }
+            }
+
+            // HP reaching 0 stops gameplay and shows Game Over.
+            if (_player.JustDied)
+            {
+                _player.JustDied = false;
+                _gameState = GameState.GameOver;
+            }
+
+            // Collecting enough coins stops gameplay and shows Victory.
+            if (_gameState == GameState.Playing && _coinsCollected >= Tuning.VictoryCoinCount)
+            {
+                _gameState = GameState.Victory;
+            }
+
+            // Smooth the displayed health toward the actual health, frame-rate independently.
+            _healthBarSmoother.Update(_player.Health, dt);
+        }
+        else
         {
-            _player.JustRespawned = false;
-            _wolf.Reset();
-            // Snap the bar so it refills instantly rather than slowly animating up.
-            _healthBarSmoother.Snap(_player.Health);
+            // End screen: restart the game on R.
+            if (keyboard.IsKeyDown(Keys.R) && !_prevKeyboardState.IsKeyDown(Keys.R))
+            {
+                StartNewGame();
+            }
+            _prevKeyboardState = keyboard;
         }
-
-        // Smooth the displayed health toward the actual health, frame-rate independently.
-        _healthBarSmoother.Update(_player.Health, dt);
 
         base.Update(gameTime);
     }
@@ -254,44 +289,30 @@ public class Game1 : Microsoft.Xna.Framework.Game
             }
         }
 
-        // Little Red: her own picture, scaled into her bounds rectangle, flipped when moving left.
-        var playerBounds = new Rectangle(
-            (int)_player.Position.X,
-            (int)_player.Position.Y,
-            Player.Width,
-            Player.Height);
-        var spriteEffect = _playerFacingLeft ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        _spriteBatch.Draw(
-            _playerTexture,
-            playerBounds,
-            null,
-            Color.White,
-            0f,
-            Vector2.Zero,
-            spriteEffect,
-            0f);
-
-        foreach (var platform in Platform.All)
+        if (_gameState == GameState.Playing)
         {
+            // Little Red: her own picture, scaled into her bounds rectangle, flipped when moving left.
+            var playerBounds = new Rectangle(
+                (int)_player.Position.X,
+                (int)_player.Position.Y,
+                Player.Width,
+                Player.Height);
+            var spriteEffect = _playerFacingLeft ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
             _spriteBatch.Draw(
-                _platformTexture,
-                new Rectangle((int)platform.X, (int)platform.Y, Platform.Width, Platform.Height),
+                _playerTexture,
+                playerBounds,
                 null,
                 Color.White,
                 0f,
                 Vector2.Zero,
-                SpriteEffects.None,
+                spriteEffect,
                 0f);
-        }
 
-        // Draw each coin while it is still on the ground (scrolls with the camera).
-        foreach (var coin in _coins)
-        {
-            if (!coin.IsPickedUp)
+            foreach (var platform in Platform.All)
             {
                 _spriteBatch.Draw(
-                    _coinTexture,
-                    new Rectangle((int)coin.Position.X, (int)coin.Position.Y, Tuning.CoinWidth, Tuning.CoinHeight),
+                    _platformTexture,
+                    new Rectangle((int)platform.X, (int)platform.Y, Platform.Width, Platform.Height),
                     null,
                     Color.White,
                     0f,
@@ -299,58 +320,80 @@ public class Game1 : Microsoft.Xna.Framework.Game
                     SpriteEffects.None,
                     0f);
             }
-        }
 
-        // Draw the wolf as a picture scaled into its bounds, flipped when moving left.
-        var wolfSpriteEffect = _wolf.Facing < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-        _spriteBatch.Draw(
-            _wolfTexture,
-            _wolf.Bounds,
-            null,
-            Color.White,
-            0f,
-            Vector2.Zero,
-            wolfSpriteEffect,
-            0f);
+            // Draw each coin while it is still on the ground (scrolls with the camera).
+            foreach (var coin in _coins)
+            {
+                if (!coin.IsPickedUp)
+                {
+                    _spriteBatch.Draw(
+                        _coinTexture,
+                        new Rectangle((int)coin.Position.X, (int)coin.Position.Y, Tuning.CoinWidth, Tuning.CoinHeight),
+                        null,
+                        Color.White,
+                        0f,
+                        Vector2.Zero,
+                        SpriteEffects.None,
+                        0f);
+                }
+            }
+
+            // Draw the wolf as a picture scaled into its bounds, flipped when moving left.
+            var wolfSpriteEffect = _wolf.Facing < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+            _spriteBatch.Draw(
+                _wolfTexture,
+                _wolf.Bounds,
+                null,
+                Color.White,
+                0f,
+                Vector2.Zero,
+                wolfSpriteEffect,
+                0f);
+        }
 
         _spriteBatch.End();
 
         // UI layer: health bar stays fixed on screen, not affected by camera.
         _spriteBatch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: uiTransform);
 
-        // Health bar: background rectangle with a fill rectangle on top.
-        var healthBarBackground = new Rectangle(
-            HealthBarMargin,
-            HealthBarMargin,
-            HealthBarWidth,
-            HealthBarHeight);
-        _spriteBatch.Draw(_pixel, healthBarBackground, HealthBarBackgroundColor);
+        if (_gameState == GameState.Playing)
+        {
+            // Health bar: background rectangle with a fill rectangle on top.
+            var healthBarBackground = new Rectangle(
+                HealthBarMargin,
+                HealthBarMargin,
+                HealthBarWidth,
+                HealthBarHeight);
+            _spriteBatch.Draw(_pixel, healthBarBackground, HealthBarBackgroundColor);
 
-        var displayedHealth = Math.Clamp(_healthBarSmoother.Displayed / Tuning.MaxHealth, 0f, 1f);
-        var healthBarFill = new Rectangle(
-            HealthBarMargin,
-            HealthBarMargin,
-            (int)(HealthBarWidth * displayedHealth),
-            HealthBarHeight);
-        _spriteBatch.Draw(_pixel, healthBarFill, HealthBarFillColor);
+            var displayedHealth = Math.Clamp(_healthBarSmoother.Displayed / Tuning.MaxHealth, 0f, 1f);
+            var healthBarFill = new Rectangle(
+                HealthBarMargin,
+                HealthBarMargin,
+                (int)(HealthBarWidth * displayedHealth),
+                HealthBarHeight);
+            _spriteBatch.Draw(_pixel, healthBarFill, HealthBarFillColor);
 
-        // Coin counter: icon followed by the live count, fixed on screen.
-        var coinCounterText = _coinsCollected.ToString();
-        var counterX = HealthBarMargin;
-        var counterY = HealthBarMargin + HealthBarHeight + 12;
-        _spriteBatch.Draw(
-            _coinTexture,
-            new Rectangle(counterX, counterY, Tuning.CoinWidth, Tuning.CoinHeight),
-            Color.White);
-        _spriteBatch.DrawString(
-            _coinFont,
-            coinCounterText,
-            new Vector2(counterX + Tuning.CoinWidth + 8, counterY),
-            Color.White);
+            // Coin counter: icon followed by the live count, fixed on screen.
+            var coinCounterText = _coinsCollected.ToString();
+            var counterX = HealthBarMargin;
+            var counterY = HealthBarMargin + HealthBarHeight + 12;
+            _spriteBatch.Draw(
+                _coinTexture,
+                new Rectangle(counterX, counterY, Tuning.CoinWidth, Tuning.CoinHeight),
+                Color.White);
+            _spriteBatch.DrawString(
+                _coinFont,
+                coinCounterText,
+                new Vector2(counterX + Tuning.CoinWidth + 8, counterY),
+                Color.White);
+        }
+        else
+        {
+            DrawEndScreen();
+        }
 
         _spriteBatch.End();
-
-        // TODO: Add your drawing code here
 
         base.Draw(gameTime);
     }
@@ -428,6 +471,41 @@ public class Game1 : Microsoft.Xna.Framework.Game
             _coins.Add(new Coin(new Vector2(x, platform.Y - Tuning.CoinHeight)));
             return;
         }
+    }
+
+    // Draw `text` centred on `position` at the given scale.
+    private void DrawCenteredString(string text, Vector2 position, Color color, float scale = 1f)
+    {
+        var size = _coinFont.MeasureString(text);
+        _spriteBatch.DrawString(
+            _coinFont,
+            text,
+            position - size / 2f,
+            color,
+            0f,
+            Vector2.Zero,
+            scale,
+            SpriteEffects.None,
+            0f);
+    }
+
+    // Draw the Game Over or Victory end screen, centred on the base resolution.
+    private void DrawEndScreen()
+    {
+        var centerX = Tuning.BaseWidth / 2f;
+        var centerY = Tuning.BaseHeight / 2f;
+        var title = _gameState == GameState.Victory ? "VICTORY" : "GAME OVER";
+
+        DrawCenteredString(title, new Vector2(centerX, centerY - 80f), Color.White, 2f);
+
+        if (_gameState == GameState.Victory)
+        {
+            DrawCenteredString("Coins collected: " + _coinsCollected,
+                new Vector2(centerX, centerY + 10f), Color.White, 1f);
+        }
+
+        DrawCenteredString("Press R to restart",
+            new Vector2(centerX, centerY + 60f), Color.White, 1f);
     }
 
     private float RandomRange(float min, float max)
