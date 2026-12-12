@@ -41,19 +41,16 @@ public class Wolf
         float dx = playerFeet.X - _x;
         float distance = dx < 0f ? -dx : dx;
 
-        bool chasing = distance < Tuning.SightRange && distance >= Tuning.ArriveDistance;
-
-        if (chasing)
+        if (distance >= Tuning.ArriveDistance)
         {
-            // Face Little Red and walk toward her at MoveSpeed (matching Little Red's speed),
-            // so the wolf keeps a consistent following distance instead of falling behind.
+            // Always face Little Red and run toward her, so she can never leave it behind.
             _facing = dx > 0f ? 1 : -1;
-            _x += _facing * Tuning.MoveSpeed * dt;
-        }
-        else if (distance >= Tuning.ArriveDistance)
-        {
-            // Patrol as before.
-            _x += _facing * Tuning.PatrolSpeed * dt;
+
+            // Up close she can outrun it: within SightRange run at ChaseSpeed
+            // (slower than Little Red's MoveSpeed). Farther away run at
+            // CatchUpSpeed (faster than MoveSpeed) so it keeps closing in.
+            float speed = distance < Tuning.SightRange ? Tuning.ChaseSpeed : Tuning.CatchUpSpeed;
+            _x += _facing * speed * dt;
         }
         // Otherwise: within ArriveDistance — stand still and keep facing.
 
@@ -61,10 +58,6 @@ public class Wolf
         // There is no right boundary — the walk area extends infinitely to the right.
         float minX = _minX + Tuning.WolfWidth / 2f;
 
-        if (_x < minX)
-        {
-            _x = minX;
-            if (!chasing) _facing = 1;
-        }
+        if (_x < minX) _x = minX;
     }
 }

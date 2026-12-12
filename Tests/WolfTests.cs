@@ -4,38 +4,87 @@ using Xunit;
 
 namespace GrimmRace.Tests;
 
-// Drives the real Wolf with a player position and checks patrol, chase and arrive behavior.
+// Drives the real Wolf with a player position and checks chase and arrive behavior.
+// The wolf no longer patrols: out of sight it runs toward Little Red at CatchUpSpeed,
+// within SightRange it chases at ChaseSpeed, and within ArriveDistance it stands still.
 public class WolfTests
 {
     [Fact]
-    public void Patrols_Above_MinX_And_Turns_At_LeftBound()
+    public void WithinArriveDistance_StandsStillKeepingFacing()
     {
         float minX = 100f;
-        var wolf = new Wolf(minX + 200f, minX);
+        var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
+        var playerFeet = new Vector2(wolf.Position.X + 5f, Tuning.FloorY); // within ArriveDistance
 
-        // Face the wolf left by chasing a player to its left.
-        var playerLeft = new Vector2(minX + 50f, Tuning.FloorY);
+        float startX = wolf.Position.X;
+        int startFacing = wolf.Facing;
+
         for (int i = 0; i < 60; i++)
-            wolf.Update(1f / 60f, playerLeft);
+            wolf.Update(1f / 60f, playerFeet);
 
-        // Player moves far left (out of sight); wolf patrols left until hitting minX.
-        var farLeftPlayer = new Vector2(-10000f, Tuning.FloorY);
+        Assert.Equal(startX, wolf.Position.X);
+        Assert.Equal(startFacing, wolf.Facing);
+        Assert.True(MathF.Abs(playerFeet.X - wolf.Position.X) <= Tuning.ArriveDistance);
+    }
 
-        bool turnedRight = false;
-        for (int i = 0; i < 1000; i++)
+    [Fact]
+    public void TurnsAroundWhenPlayerIsBehind()
+    {
+        float minX = 100f;
+        var wolf = new Wolf(minX + 200f, minX); // starts facing right
+        var playerBehind = new Vector2(minX + 50f, Tuning.FloorY); // within sight, to the left
+
+        wolf.Update(1f / 60f, playerBehind);
+
+        Assert.Equal(-1, wolf.Facing);
+        Assert.True(wolf.Position.X < minX + 200f, "Wolf should run left toward the player behind it.");
+    }
+
+    [Fact]
+    public void Chases_Player_Within_SightRange_And_Stops_At_ArriveDistance()
+    {
+        float minX = 100f;
+        var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
+        var playerFeet = new Vector2(wolf.Position.X + 40f, Tuning.FloorY);
+
+        float startX = wolf.Position.X;
+
+        // First step must be exactly ChaseSpeed * dt to the right.
+        wolf.Update(1f / 60f, playerFeet);
+        Assert.Equal(startX + Tuning.ChaseSpeed * (1f / 60f), wolf.Position.X, 1f);
+
+        int lastFacing = wolf.Facing;
+        bool facingFlipped = false;
+        for (int i = 1; i < 120; i++)
         {
-            wolf.Update(1f / 60f, farLeftPlayer);
-            Assert.True(wolf.Bounds.Left >= minX - 0.001f, "Wolf should not go left of minX.");
-            Assert.Equal(Tuning.FloorY, wolf.Bounds.Bottom);
+            wolf.Update(1f / 60f, playerFeet);
 
-            if (wolf.Facing == 1)
+            if (wolf.Facing != lastFacing)
             {
-                turnedRight = true;
-                break;
+                facingFlipped = true;
             }
+
+            lastFacing = wolf.Facing;
         }
 
-        Assert.True(turnedRight, "Wolf should turn right at the left bound.");
+        float distance = MathF.Abs(playerFeet.X - wolf.Position.X);
+
+        Assert.True(distance <= Tuning.ArriveDistance, "Wolf should end within ArriveDistance of Little Red.");
+        Assert.False(facingFlipped, "Facing should not flip while standing still.");
+    }
+
+    [Fact]
+    public void OutOfSight_RunsTowardPlayerAtCatchUpSpeed()
+    {
+        float minX = 100f;
+        var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
+        var farPlayer = new Vector2(100000f, Tuning.FloorY); // out of sight
+
+        float startX = wolf.Position.X;
+        wolf.Update(1f / 60f, farPlayer);
+
+        Assert.Equal(1, wolf.Facing);
+        Assert.Equal(startX + Tuning.CatchUpSpeed * (1f / 60f), wolf.Position.X, 1f);
     }
 
     [Fact]
@@ -44,7 +93,8 @@ public class WolfTests
         float minX = 100f;
         var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
 
-        // Player far to the right (out of sight); wolf patrols right with no right bound.
+        // Player far to the right (out of sight); wolf runs toward her at CatchUpSpeed
+        // with no right bound, so she can never leave it behind for good.
         var farRightPlayer = new Vector2(100000f, Tuning.FloorY);
 
         float previousX = wolf.Position.X;
@@ -64,52 +114,45 @@ public class WolfTests
     }
 
     [Fact]
-    public void Chases_Player_Within_SightRange_And_Stops_At_ArriveDistance()
+    public void StaysAtLeftBoundaryFacingPlayerWhenOutOfSight()
     {
         float minX = 100f;
         var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
-        var playerFeet = new Vector2(wolf.Position.X + 40f, Tuning.FloorY);
+        var farLeftPlayer = new Vector2(-10000f, Tuning.FloorY); // out of sight, to the left
 
-        int lastFacing = wolf.Facing;
-        bool facingFlipped = false;
-
-        for (int i = 0; i < 120; i++)
+        for (int i = 0; i < 1000; i++)
         {
-            wolf.Update(1f / 60f, playerFeet);
-
-            if (wolf.Facing != lastFacing)
-            {
-                facingFlipped = true;
-            }
-
-            lastFacing = wolf.Facing;
+            wolf.Update(1f / 60f, farLeftPlayer);
+            Assert.True(wolf.Bounds.Left >= minX - 0.001f, "Wolf should not go left of minX.");
+            Assert.Equal(Tuning.FloorY, wolf.Bounds.Bottom);
         }
 
-        float distance = MathF.Abs(playerFeet.X - wolf.Position.X);
-
-        Assert.True(distance <= Tuning.ArriveDistance, "Wolf should end within ArriveDistance of Little Red.");
-        Assert.False(facingFlipped, "Facing should not flip while standing still.");
+        // Clamped at the left edge, still facing the player to its left.
+        Assert.Equal(minX + Tuning.WolfWidth / 2f, wolf.Position.X, 1f);
+        Assert.Equal(-1, wolf.Facing);
     }
 
     [Fact]
-    public void Out_Of_Sight_Moves_At_Most_PatrolSpeed_Per_Frame()
+    public void CatchesUpWithASprintingPlayer()
     {
         float minX = 100f;
         var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
-        var farPlayer = new Vector2(10000f, Tuning.FloorY); // out of sight
+        var playerFeet = new Vector2(wolf.Position.X + 2000f, Tuning.FloorY);
 
-        float maxStep = Tuning.PatrolSpeed * (1f / 60f);
-        float previousX = wolf.Position.X;
-
-        for (int i = 0; i < 600; i++)
+        // Little Red sprints right at MoveSpeed for a long time; the wolf must never
+        // let her get arbitrarily far away (CatchUpSpeed > MoveSpeed).
+        for (int i = 0; i < 6000; i++)
         {
-            wolf.Update(1f / 60f, farPlayer);
+            playerFeet.X += Tuning.MoveSpeed * (1f / 60f);
+            wolf.Update(1f / 60f, playerFeet);
 
-            float delta = MathF.Abs(wolf.Position.X - previousX);
-            Assert.True(delta <= maxStep + 0.001f, "Wolf should move at most PatrolSpeed * dt per frame.");
-
-            previousX = wolf.Position.X;
+            Assert.True(wolf.Bounds.Left >= minX - 0.001f, "Wolf should not go left of minX.");
+            Assert.Equal(Tuning.FloorY, wolf.Bounds.Bottom);
         }
+
+        float distance = MathF.Abs(playerFeet.X - wolf.Position.X);
+        Assert.True(distance <= Tuning.SightRange + Tuning.CatchUpSpeed * (1f / 60f) + 0.001f,
+            "Wolf should stay within sight range of a sprinting player.");
     }
 
     [Fact]

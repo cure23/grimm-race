@@ -14,9 +14,9 @@ public static class Tuning
     // this aspect ratio and avoid stretching assets.
     public const int BaseWidth = 1280;     // pixels
     public const int BaseHeight = 720;     // pixels
-    public const float PatrolSpeed = 96f;  // pixels per second
     public const float SightRange = 352f;  // pixels
-    public const float ChaseSpeed = 176f;  // pixels per second
+    public const float ChaseSpeed = 300f;  // pixels per second, slower than MoveSpeed 352
+    public const float CatchUpSpeed = 420f;// pixels per second, faster than MoveSpeed 352
     public const float ArriveDistance = 19f;// pixels
     public const int PlayerWidth = 51;      // pixels
     public const int PlayerHeight = 102;    // pixels
