@@ -21,6 +21,14 @@ A 2D platformer built with MonoGame and a coding agent. You play Little Red, run
 You can toggle fullscreen
 **Tip:** the wolf stays on the ground, so the branches are safe places.
 
+## Packaged build (Apple Silicon Mac)
+
+Unzip, open Terminal in the Build folder, then run:
+
+    xattr -cr .
+    chmod +x "Grimm Race"
+    ./"Grimm Race"
+
 ## How to run (Mac)
 
 Requirements: macOS and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
