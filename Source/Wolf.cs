@@ -2,20 +2,20 @@ using Microsoft.Xna.Framework;
 
 namespace GrimmRace;
 
-// A wolf that patrols the top edge of walkArea, feet on FloorY.
-// x is its centre, y is its feet.
+// A wolf that starts at minX and follows Little Red across the infinite level.
+// x is its centre, y is its feet. Clamped to minX on the left, unbounded on the right.
 public class Wolf
 {
-    private readonly Rectangle _walkArea;
+    private readonly float _minX;
     private float _x;
     private int _facing = 1;
 
-    public Wolf(Rectangle walkArea)
+    public Wolf(float startX, float minX)
     {
-        _walkArea = walkArea;
+        _minX = minX;
 
-        // Start at the left end so Bounds fits inside the area, facing right.
-        _x = walkArea.Left + Tuning.WolfWidth / 2f;
+        // Start so Bounds fits inside the area, facing right.
+        _x = startX;
     }
 
     public Vector2 Position => new(_x, Tuning.FloorY);
@@ -32,7 +32,7 @@ public class Wolf
     // again the moment she respawns.
     public void Reset()
     {
-        _x = _walkArea.Left + Tuning.WolfWidth / 2f;
+        _x = _minX + Tuning.WolfWidth / 2f;
         _facing = 1;
     }
 
@@ -45,9 +45,10 @@ public class Wolf
 
         if (chasing)
         {
-            // Face Little Red and walk toward her at ChaseSpeed.
+            // Face Little Red and walk toward her at MoveSpeed (matching Little Red's speed),
+            // so the wolf keeps a consistent following distance instead of falling behind.
             _facing = dx > 0f ? 1 : -1;
-            _x += _facing * Tuning.ChaseSpeed * dt;
+            _x += _facing * Tuning.MoveSpeed * dt;
         }
         else if (distance >= Tuning.ArriveDistance)
         {
@@ -56,21 +57,14 @@ public class Wolf
         }
         // Otherwise: within ArriveDistance — stand still and keep facing.
 
-        // Clamp to the walk area so the wolf never leaves it.
-        // Only flip facing when patrolling (turning around at an end),
-        // not when chasing (the clamp holds the wolf at the strip end).
-        float minX = _walkArea.Left + Tuning.WolfWidth / 2f;
-        float maxX = _walkArea.Right - Tuning.WolfWidth / 2f;
+        // Clamp to the left boundary so the wolf never leaves the level.
+        // There is no right boundary — the walk area extends infinitely to the right.
+        float minX = _minX + Tuning.WolfWidth / 2f;
 
         if (_x < minX)
         {
             _x = minX;
             if (!chasing) _facing = 1;
-        }
-        else if (_x > maxX)
-        {
-            _x = maxX;
-            if (!chasing) _facing = -1;
         }
     }
 }

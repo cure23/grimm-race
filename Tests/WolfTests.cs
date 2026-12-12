@@ -8,42 +8,66 @@ namespace GrimmRace.Tests;
 public class WolfTests
 {
     [Fact]
-    public void Patrols_Within_WalkArea_And_Turns_At_Both_Ends()
+    public void Patrols_Above_MinX_And_Turns_At_LeftBound()
     {
-        var walkArea = new Rectangle(100, (int)Tuning.FloorY, 200, 32);
-        var wolf = new Wolf(walkArea);
-        var farPlayer = new Vector2(10000f, Tuning.FloorY); // out of sight
+        float minX = 100f;
+        var wolf = new Wolf(minX + 200f, minX);
+
+        // Face the wolf left by chasing a player to its left.
+        var playerLeft = new Vector2(minX + 50f, Tuning.FloorY);
+        for (int i = 0; i < 60; i++)
+            wolf.Update(1f / 60f, playerLeft);
+
+        // Player moves far left (out of sight); wolf patrols left until hitting minX.
+        var farLeftPlayer = new Vector2(-10000f, Tuning.FloorY);
 
         bool turnedRight = false;
-        bool turnedLeft = false;
-        int lastFacing = wolf.Facing;
-
-        for (int i = 0; i < 600; i++)
+        for (int i = 0; i < 1000; i++)
         {
-            wolf.Update(1f / 60f, farPlayer);
-
-            // Bounds never leaves the area, feet stay on FloorY.
-            Assert.InRange(wolf.Bounds.Left, walkArea.Left, walkArea.Right);
-            Assert.InRange(wolf.Bounds.Right, walkArea.Left, walkArea.Right);
+            wolf.Update(1f / 60f, farLeftPlayer);
+            Assert.True(wolf.Bounds.Left >= minX - 0.001f, "Wolf should not go left of minX.");
             Assert.Equal(Tuning.FloorY, wolf.Bounds.Bottom);
 
-            if (wolf.Facing != lastFacing)
+            if (wolf.Facing == 1)
             {
-                if (wolf.Facing == -1) turnedRight = true; // hit right end
-                if (wolf.Facing == 1) turnedLeft = true;   // hit left end
-                lastFacing = wolf.Facing;
+                turnedRight = true;
+                break;
             }
         }
 
-        Assert.True(turnedRight, "Wolf should turn at the right end.");
-        Assert.True(turnedLeft, "Wolf should turn at the left end.");
+        Assert.True(turnedRight, "Wolf should turn right at the left bound.");
+    }
+
+    [Fact]
+    public void Follows_Player_Infinitely_Far_Right()
+    {
+        float minX = 100f;
+        var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
+
+        // Player far to the right (out of sight); wolf patrols right with no right bound.
+        var farRightPlayer = new Vector2(100000f, Tuning.FloorY);
+
+        float previousX = wolf.Position.X;
+        bool keptMovingRight = true;
+        for (int i = 0; i < 600; i++)
+        {
+            wolf.Update(1f / 60f, farRightPlayer);
+            if (wolf.Position.X <= previousX)
+            {
+                keptMovingRight = false;
+                break;
+            }
+            previousX = wolf.Position.X;
+        }
+
+        Assert.True(keptMovingRight, "Wolf should keep moving right with no right bound.");
     }
 
     [Fact]
     public void Chases_Player_Within_SightRange_And_Stops_At_ArriveDistance()
     {
-        var walkArea = new Rectangle(100, (int)Tuning.FloorY, 400, 32);
-        var wolf = new Wolf(walkArea);
+        float minX = 100f;
+        var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
         var playerFeet = new Vector2(wolf.Position.X + 40f, Tuning.FloorY);
 
         int lastFacing = wolf.Facing;
@@ -70,8 +94,8 @@ public class WolfTests
     [Fact]
     public void Out_Of_Sight_Moves_At_Most_PatrolSpeed_Per_Frame()
     {
-        var walkArea = new Rectangle(100, (int)Tuning.FloorY, 400, 32);
-        var wolf = new Wolf(walkArea);
+        float minX = 100f;
+        var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
         var farPlayer = new Vector2(10000f, Tuning.FloorY); // out of sight
 
         float maxStep = Tuning.PatrolSpeed * (1f / 60f);
@@ -89,20 +113,20 @@ public class WolfTests
     }
 
     [Fact]
-    public void In_Sight_But_Beyond_Strip_End_Stops_At_Strip_End()
+    public void In_Sight_But_Beyond_Any_Fixed_Right_Edge_Keeps_Following()
     {
-        var walkArea = new Rectangle(100, (int)Tuning.FloorY, 200, 32);
-        var wolf = new Wolf(walkArea);
-        float maxX = walkArea.Right - Tuning.WolfWidth / 2f;
-        var playerFeet = new Vector2(maxX + 30f, Tuning.FloorY); // in sight, beyond the strip end
+        float minX = 100f;
+        var wolf = new Wolf(minX + Tuning.WolfWidth / 2f, minX);
+
+        // Player within sight range but beyond a fixed right edge; wolf chases past it.
+        float fixedRightEdge = 200f;
+        var playerFeet = new Vector2(fixedRightEdge + 30f, Tuning.FloorY);
 
         for (int i = 0; i < 200; i++)
         {
             wolf.Update(1f / 60f, playerFeet);
         }
 
-        // The wolf stops at the end of the strip and never leaves it.
-        Assert.True(wolf.Position.X >= maxX - 0.001f, "Wolf should reach the end of the strip.");
-        Assert.True(wolf.Bounds.Right <= walkArea.Right + 0.001f, "Wolf should stay inside the strip.");
+        Assert.True(wolf.Position.X > fixedRightEdge, "Wolf should pass the fixed right edge.");
     }
 }

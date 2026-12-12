@@ -88,11 +88,11 @@ public class Game1 : Microsoft.Xna.Framework.Game
         _healthBarSmoother = new HealthBarSmoother();
         _healthBarSmoother.Snap(Tuning.MaxHealth);
 
-        // One wolf patrolling the ground from platform 1 to platform 3.
-        float walkLeft = Platform.All[0].Left;
-        float walkRight = Platform.All[2].Right;
-        var walkArea = new Rectangle((int)walkLeft, (int)Tuning.FloorY, (int)(walkRight - walkLeft), Platform.Height);
-        _wolf = new Wolf(walkArea);
+        // One wolf following Little Red across the infinite level.
+        // Walk area starts at the first platform's left edge and extends infinitely right.
+        float wolfMinX = Platform.All[0].Left;
+        float wolfStartX = wolfMinX + Tuning.WolfWidth / 2f;
+        _wolf = new Wolf(wolfStartX, wolfMinX);
 
         // Coin collection state.
         _coins = new List<Coin>();
