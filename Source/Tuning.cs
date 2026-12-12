@@ -70,7 +70,7 @@ public static class Tuning
     public const float CoinMinSpacingX = 2f * CoinWidth;           // centre-to-centre spacing (one coin-width edge gap)
     public const int CoinCounterFontSize = 32;                     // on-screen counter font size, pixels
 
-    public const int VictoryCoinCount = 20;                        // coins Little Red must collect to win
+    public const int VictoryCoinCount = 30;                        // coins Little Red must collect to win
 
     public const float DespawnMarginX = BaseWidth;                // remove platforms two screens behind
 
