@@ -7,6 +7,9 @@
 [Bb]in/
 [Oo]bj/
 
+Build/
+*.zip
+
 # mstest test results
 TestResults
 
